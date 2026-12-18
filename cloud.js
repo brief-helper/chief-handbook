@@ -1,4 +1,14 @@
 const host='https://vmxudbygfzjzunvhjpht.supabase.co',apikey='sb_publishable_MDcYETJV4EP6pzAqWA0_Jw_lSMw8jl9',bucket='/storage/v1/object/handbook-pdfs'
+const adminEntry=location.hash==='#admin'
+window.addEventListener('hashchange',()=>location.reload())
+if(adminEntry){
+ roleTitle.textContent='立法院質詢　／　管理者專區'
+ submitLogin.textContent='登入管理後台'
+ switchEntry.textContent='返回同仁查閱'
+ switchEntry.href='#reader'
+ toolsMenu.hidden=false
+ demo.hidden=true
+}
 let token='',admin=false,docs=[],localMode=false
 async function api(path,body,method=body?'POST':'GET',binary=false){
  const headers={apikey}
@@ -10,6 +20,7 @@ async function api(path,body,method=body?'POST':'GET',binary=false){
  return r.status===204?null:r.json()
 }
 function enter(){
+ modeBadge.textContent=localMode?'本機試閱':admin?'管理者':'查閱模式'
  gate.hidden=true;app.hidden=false;manage.hidden=!(localMode||admin);logs.hidden=!admin
  manage.textContent=localMode?'選取 PDF':'管理後台'
  add.textContent=localMode?'本機載入':'檢查並發布'
@@ -26,10 +37,12 @@ login.onsubmit=async e=>{
  notice.textContent='驗證權限中…'
  token='';const session=await api('/auth/v1/token?grant_type=password',{email:mail.value.trim(),password:pass.value})
  token=session.access_token;pass.value=''
- admin=(await api('/rest/v1/admin_users?select=user_id')).length>0
- if(!admin&&!(await api('/rest/v1/reader_users?select=user_id')).length)throw Error('帳號尚未授權，請確認管理者或閱覽者名單')
+ const authorizedAdmin=(await api('/rest/v1/admin_users?select=user_id')).length>0
+ if(adminEntry&&!authorizedAdmin)throw Error('此帳號沒有管理權限，請返回同仁查閱。')
+ admin=adminEntry&&authorizedAdmin
+ if(!authorizedAdmin&&!(await api('/rest/v1/reader_users?select=user_id')).length)throw Error('帳號尚未授權，請確認管理者或閱覽者名單')
  await loadBooks();enter()
- }catch(err){notice.textContent=err.message;token='';admin=false;rows=[];list.replaceChildren();paper.replaceChildren();view.hidden=true}
+ }catch(err){if(token)try{await api('/auth/v1/logout?scope=local',undefined,'POST')}catch{}notice.textContent=err.message;token='';admin=false;rows=[];list.replaceChildren();paper.replaceChildren();view.hidden=true}
  finally{submitLogin.disabled=demo.disabled=false}
 }
 async function loadBooks(){
@@ -73,4 +86,4 @@ async function publish(f,name,n,tmp){
  return true
 }
 logout.onclick=async()=>{try{if(token)await api('/auth/v1/logout?scope=local',undefined,'POST')}finally{location.reload()}}
-fetch('setup.sql').then(r=>r.text()).then(t=>sql.value=t);if(location.hostname.endsWith('github.io'))pack.hidden=true
+if(adminEntry)fetch('setup.sql').then(r=>r.text()).then(t=>sql.value=t);if(location.hostname.endsWith('github.io'))pack.hidden=true

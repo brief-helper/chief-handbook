@@ -17,21 +17,40 @@ header{flex-wrap:wrap;gap:5px}header button{margin:0;font-size:14px;padding:7px}
 details{margin-top:14px;font-size:14px}textarea{width:100%;height:180px}summary{cursor:pointer}
 nav button{white-space:nowrap}#list button{font-size:18px;overflow-wrap:anywhere}#list span{margin-top:5px}#journal{width:min(580px,94vw);max-width:94vw;padding:24px}#journal button{float:right}#entries{clear:both}#entries>div{border-top:1px solid #dae3e9;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:16px 0;align-items:center}#entries small{color:#536b7b;grid-column:1/-1}#entries span{white-space:nowrap;background:#e4f6f2;padding:4px 10px;border-radius:8px}
 </style>
+<style>
+#app{height:100dvh;display:flex;flex-direction:column}
+main{flex:1;min-height:0;grid-template-columns:minmax(310px,33%) minmax(0,1fr)}
+aside,section{min-width:0}aside{padding-top:0}
+#tabs{display:flex;position:sticky;top:0;background:white;padding:12px 0;gap:4px}
+#tabs button{width:auto;flex:1;white-space:nowrap;text-align:center;padding:6px;margin:0;font-size:15px;border:0;background:#eff3f6;color:#436078}
+#tabs button.active{background:#13475a;color:white}
+#list button.on{box-shadow:inset 4px 0 #008879}
+#list span{font-size:17px;font-weight:700}
+#loc{flex:1;overflow-wrap:anywhere}
+#loc strong{color:#ffdf83;font-size:24px;white-space:nowrap}
+#loc small{display:block;color:#c5dde6}
+footer{gap:6px;padding:9px}footer button{min-width:44px;white-space:nowrap;padding:6px;font-size:16px}
+#prev,#next{font-size:26px;line-height:1}
+button:disabled{opacity:.45}button{touch-action:manipulation}
+#paper{max-width:900px;margin:auto}
+section.big #paper{max-width:none}
+@media(max-width:800px){#app{height:auto}header{padding:8px}#stamp{order:5;width:100%}header button{font-size:13px}#logs{margin-left:auto}header{font-size:16px}footer{flex-wrap:wrap}#loc{order:-1;flex-basis:100%;font-size:17px}#loc small{float:right;padding-top:8px}footer button{flex:auto}#tabs{z-index:1}#zoom{margin:0}body.read section{z-index:3}aside{overflow:visible}}
+</style>
 <div id=gate><form id=login>
-<small>立法院質詢　／　內部測試版</small><h1>主管急救手冊</h1>
+<small id=roleTitle>立法院質詢　／　同仁查閱</small><h1>主管急救手冊</h1>
 <label>登入信箱<input id=mail type=email required autocomplete=username></label>
 <label>密碼<input id=pass type=password required autocomplete=current-password></label>
 <label>今日四碼（臺灣月日）<input id=pin inputmode=numeric maxlength=4 required placeholder="例如 12 月 18 日填 1218"></label>
 <button id=submitLogin>登入共用題庫</button><button type=button id=demo>本機試閱 PDF（不會上傳）</button>
 <div id=notice role=status></div>
-<details><summary>發布設定與 GitHub Pages 下載</summary>
+<a id=switchEntry style="display:block;text-align:center;padding:14px" href="#admin">管理者登入</a><details hidden id=toolsMenu><summary>發布設定與 GitHub Pages 下載</summary>
 <p>管理者請先在 Supabase SQL Editor 的新查詢中執行以下設定，確認三個結果都是 true。只使用虛構資料測試。</p>
 <textarea id=sql readonly></textarea><button type=button onclick="sql.select();navigator.clipboard.writeText(sql.value).then(()=>this.textContent='已複製').catch(()=>this.textContent='請手動複製')">複製發布設定 SQL</button>
 <a href="handbook.zip" download id=pack>下載 GitHub Pages 網站程式包</a></details></form></div>
-<div id=app hidden><header>主管急救手冊 <small id=status>時事版</small><small id=stamp></small><button id=logs>更新紀錄</button><button id=manage onclick="settings.showModal()">管理後台</button><button id=logout>離開</button></header>
+<div id=app hidden><header>主管急救手冊 <small id=modeBadge></small> <small id=status>時事版</small><small id=stamp></small><button id=logs>更新紀錄</button><button id=manage onclick="settings.showModal()">管理後台</button><button id=logout>離開</button></header>
 <dialog id=journal><button onclick="journal.close()">關閉</button><h3>更新紀錄</h3><div id=entries></div></dialog>
 <nav><input type=search id=q placeholder="搜尋議題、關鍵字或頁碼" aria-label=搜尋><select id=book aria-label=冊別></select><button onclick="sound.showModal()">收音說明</button></nav>
-<main><aside><small id=count></small><div id=list></div></aside><section id=view><footer><button id=back onclick="document.body.className=''">‹ 返回</button><div id=loc></div><button id=zoom>放大</button></footer><div id=paper></div></section></main>
+<main><aside><div id=tabs><button id=alltab class=active>全部</button><button id=pinned>已釘選</button><button id=recent>最近看過</button></div><small id=count></small><div id=list></div></aside><section id=view><footer><button id=back onclick="document.body.className=''">‹ 返回</button><div id=loc></div><button id=prev aria-label="上一頁">‹</button><button id=next aria-label="下一頁">›</button><button id=pinpage>釘選</button><button id=zoom>放大</button></footer><div id=paper></div></section></main>
 <dialog id=sound><h3>聲音輸入</h3>這版只支援打字。現場收音及議事直播辨識尚未接入。手機與 iPad 瀏覽器無法保證取得其他分頁的直播聲音。<p><button onclick="sound.close()">關閉</button></p></dialog>
 <dialog id=settings><h3>加入可選取文字的 PDF</h3><p id=caution></p><br><label>冊別名稱 <input id=vol value="時事版" maxlength=24></label><br>紙本第 1 頁對應 PDF 第<input id=start type=number min=1 value=6><input id=file type=file accept="application/pdf"><button id=add>讀取本冊</button> <button onclick="settings.close()">關閉</button><p id=msg></p></dialog>
 <script src=pdf.min.js></script><script>
@@ -40,24 +59,39 @@ const books=['時事版']
 let rows=[]
 book.hidden=true
 
-function refreshBooks(){
+function refreshBooks(){trail=[];pins.clear();mode=0;tabsList.forEach((b,i)=>b.classList.toggle("active",i===0))
 book.replaceChildren(new Option('全部冊別',''))
 const ids=[...new Set(rows.map(r=>r.b))]
 ids.forEach(i=>book.add(new Option(books[i],i)))
 book.hidden=ids.length<2
 document.getElementById('status').textContent=ids.length<=1?books[ids[0]??0]:ids.length+' 冊'
 }
-let selected,seq=0
+let selected,seq=0,mode=0,trail=[],pins=new Set()
+const tabsList=[alltab,pinned,recent]
+tabsList.forEach((btn,i)=>btn.onclick=()=>{mode=i;q.value='';book.value='';tabsList.forEach(b=>b.classList.toggle('active',b===btn));search()})
+function markPage(){
+ pinpage.textContent=pins.has(selected)?'取消釘選':'釘選'
+ pinned.textContent='已釘選'+(pins.size?' '+pins.size:'')
+}
+pinpage.onclick=()=>{if(pins.has(selected))pins.delete(selected);else pins.add(selected);markPage();search()}
+function movePage(d){
+ const target=rows[rows.indexOf(selected)+d]
+ if(target&&target.b===selected.b){show(target);search();list.querySelector('.on')?.scrollIntoView({block:'nearest'})}
+}
+prev.onclick=()=>movePage(-1)
+next.onclick=()=>movePage(1)
+back.onclick=()=>{document.body.className='';view.classList.remove('big');zoom.textContent='放大'}
+
 function search(){
 if(!rows.length){count.textContent='尚無文件';list.innerHTML=manage.hidden?'請聯絡管理者發布時事版。':'<button onclick="settings.showModal()">選取時事版 PDF<span>請選取可搜尋文字的測試檔。</span></button>';return}
 
-let keys=q.value.normalize('NFKC').trim().split(/\s+/),hits=rows.filter(r=>book.value===''||r.b==book.value).map(r=>[r,keys.reduce((n,k)=>n+(String(r.p)===k?10:r.t.toLowerCase().includes(k.toLowerCase())?4:r.s.toLowerCase().includes(k.toLowerCase())?2:0),0)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1])
-count.textContent=hits.length?'找到 '+hits.length+' 頁 · 點選後顯示原頁':'無相符頁面，請換個關鍵字或冊別'
+let keys=q.value.normalize('NFKC').trim().split(/\s+/),hits=(mode===2?trail:mode===1?[...pins]:rows).filter(r=>book.value===''||r.b==book.value).map(r=>[r,keys.reduce((n,k)=>n+(String(r.p)===k?10:r.t.toLowerCase().includes(k.toLowerCase())?4:r.s.toLowerCase().includes(k.toLowerCase())?2:0),0)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1])
+count.textContent=hits.length?'找到 '+hits.length+' 頁 · 點選後顯示原頁':mode===1&&!pins.size?'開啟題目後按「釘選」，即可在這裡快速取用。':'無相符頁面，請換個關鍵字或冊別'
 list.replaceChildren()
-for(let [r] of hits){let el=document.createElement('button'),m=document.createElement('span');m.textContent=books[r.b]+'　｜　第 '+r.p+' 頁';el.append(r.t,m);el.className=r===selected?'on':'';el.onclick=()=>{show(r);document.body.className='read';search()};list.append(el)}
+for(let [r] of hits){let el=document.createElement('button'),m=document.createElement('span');m.textContent=books[r.b]+'　｜　第 '+r.p+' 頁';el.append((pins.has(r)?'★ ':'')+r.t,m);el.className=r===selected?'on':'';el.onclick=()=>{show(r);document.body.className='read';search()};list.append(el)}
 }
 async function show(r){
-selected=r;let id=++seq;view.scrollTop=0;paper.scrollLeft=0;loc.textContent=books[r.b]+'　第 '+r.p+' 頁'+(r.doc?' · PDF '+r.i:'')
+selected=r;trail=[r,...trail.filter(x=>x!==r)].slice(0,12);markPage();let pos=rows.indexOf(r);prev.disabled=rows[pos-1]?.b!==r.b;next.disabled=rows[pos+1]?.b!==r.b;let id=++seq;view.scrollTop=0;paper.scrollLeft=0;loc.textContent=books[r.b]+'　';let num=document.createElement('strong'),pdfno=document.createElement('small');num.textContent='第 '+r.p+' 頁';pdfno.textContent='PDF '+r.i;loc.append(num,pdfno)
 paper.textContent='開啟中…'
 try{let pg=await r.doc.getPage(r.i),v=pg.getViewport({scale:1600/pg.getViewport({scale:1}).width}),c=document.createElement('canvas');c.width=v.width;c.height=v.height;await pg.render({canvasContext:c.getContext('2d'),viewport:v}).promise;if(id===seq)paper.replaceChildren(c)}catch{if(id===seq)paper.textContent='此頁無法顯示'}
 }
@@ -95,4 +129,4 @@ function pageTitle(items){
 async function parseBook(data,n,b,interactive){let doc=await pdfjsLib.getDocument({data:data,isEvalSupported:false}).promise,tmp=[]
 for(let i=n;i<=doc.numPages;i++){msg.textContent=i+' / '+doc.numPages;let pg=await doc.getPage(i),items=(await pg.getTextContent()).items,low= Math.min(...items.filter(x=>x.str.trim()).map(x=>x.transform[5])),footerItems=items.filter(x=>x.transform[5]<low+3).filter(x=>x.transform[5]<pg.view[1]+(pg.view[3]-pg.view[1])*.09),label=footerItems.map(x=>x.str).join('').normalize('NFKC').replace(/\s/g,''),valid=/^\d+(?:-\d+)?$/.test(label),s=items.filter(x=>!valid||!footerItems.includes(x)).map(x=>x.str).join('').normalize('NFKC').replace(/\s/g,'');tmp.push({doc,b,i,s,p:valid?label:i-n+1,printed:valid,t:pageTitle(items.filter(x=>!valid||!footerItems.includes(x)))||s.slice(0,26)||'無文字，請依頁碼查找'});pg.cleanup()}
 if(!tmp.length)throw Error();if(!tmp.every(r=>r.printed)||new Set(tmp.map(r=>r.p)).size!==tmp.length){if(interactive&&!confirm('部分頁尾無法辨識或重複。改用連續頁碼推算？有插頁時可能不準。'))return [];tmp.forEach((r,j)=>r.p=j+1)}
-return tmp}</script><script src=cloud.js></script></div></html>
+return tmp}</script><script src="cloud.js?v=8"></script></div></html>
