@@ -40,9 +40,9 @@ section.big #paper{max-width:none}
 <small id=roleTitle>立法院質詢　／　同仁查閱</small><h1>主管急救手冊</h1>
 <label>登入信箱<input id=mail type=email required autocomplete=username></label>
 <label>密碼<input id=pass type=password required autocomplete=current-password></label>
-<label>今日四碼（臺灣月日）<input id=pin inputmode=numeric maxlength=4 required placeholder="例如 12 月 18 日填 1218"></label>
+<label>今日四碼（臺灣月日）<input id=pin autocomplete=off style="font-size:24px;text-align:center;letter-spacing:6px" inputmode=numeric maxlength=4 required placeholder="MMDD"></label>
 <button id=submitLogin>登入共用題庫</button><button type=button id=demo>本機試閱 PDF（不會上傳）</button>
-<div id=notice role=status></div>
+<small id=hint></small><div id=notice role=status></div>
 <a id=switchEntry style="display:block;text-align:center;padding:14px" href="#admin">管理者登入</a><details hidden id=toolsMenu><summary>發布設定與 GitHub Pages 下載</summary>
 <p>管理者請先在 Supabase SQL Editor 的新查詢中執行以下設定，確認三個結果都是 true。只使用虛構資料測試。</p>
 <textarea id=sql readonly></textarea><button type=button onclick="sql.select();navigator.clipboard.writeText(sql.value).then(()=>this.textContent='已複製').catch(()=>this.textContent='請手動複製')">複製發布設定 SQL</button>
@@ -52,7 +52,7 @@ section.big #paper{max-width:none}
 <nav><input type=search id=q placeholder="搜尋議題、關鍵字或頁碼" aria-label=搜尋><select id=book aria-label=冊別></select><button onclick="sound.showModal()">收音說明</button></nav>
 <main><aside><div id=tabs><button id=alltab class=active>全部</button><button id=pinned>已釘選</button><button id=recent>最近看過</button></div><small id=count></small><div id=list></div></aside><section id=view><footer><button id=back onclick="document.body.className=''">‹ 返回</button><div id=loc></div><button id=prev aria-label="上一頁">‹</button><button id=next aria-label="下一頁">›</button><button id=pinpage>釘選</button><button id=zoom>放大</button></footer><div id=paper></div></section></main>
 <dialog id=sound><h3>聲音輸入</h3>這版只支援打字。現場收音及議事直播辨識尚未接入。手機與 iPad 瀏覽器無法保證取得其他分頁的直播聲音。<p><button onclick="sound.close()">關閉</button></p></dialog>
-<dialog id=settings><h3>加入可選取文字的 PDF</h3><p id=caution></p><br><label>冊別名稱 <input id=vol value="時事版" maxlength=24></label><br>紙本第 1 頁對應 PDF 第<input id=start type=number min=1 value=6><input id=file type=file accept="application/pdf"><button id=add>讀取本冊</button> <button onclick="settings.close()">關閉</button><p id=msg></p></dialog>
+<dialog id=settings><h3>加入可選取文字的 PDF</h3><p id=caution></p><label hidden id=shareLine><input type=checkbox id=shareDaily style="width:24px;vertical-align:middle"> 開放四碼查閱（視同公開，只能用虛構資料）</label><br><label>冊別名稱 <input id=vol value="時事版" maxlength=24></label><br>紙本第 1 頁對應 PDF 第<input id=start type=number min=1 value=6><input id=file type=file accept="application/pdf"><button id=add>讀取本冊</button> <button onclick="settings.close()">關閉</button><p id=msg></p></dialog>
 <script src=pdf.min.js></script><script>
 pdfjsLib.GlobalWorkerOptions.workerSrc='pdf.worker.min.js'
 const books=['時事版']
@@ -129,4 +129,4 @@ function pageTitle(items){
 async function parseBook(data,n,b,interactive){let doc=await pdfjsLib.getDocument({data:data,isEvalSupported:false}).promise,tmp=[]
 for(let i=n;i<=doc.numPages;i++){msg.textContent=i+' / '+doc.numPages;let pg=await doc.getPage(i),items=(await pg.getTextContent()).items,low= Math.min(...items.filter(x=>x.str.trim()).map(x=>x.transform[5])),footerItems=items.filter(x=>x.transform[5]<low+3).filter(x=>x.transform[5]<pg.view[1]+(pg.view[3]-pg.view[1])*.09),label=footerItems.map(x=>x.str).join('').normalize('NFKC').replace(/\s/g,''),valid=/^\d+(?:-\d+)?$/.test(label),s=items.filter(x=>!valid||!footerItems.includes(x)).map(x=>x.str).join('').normalize('NFKC').replace(/\s/g,'');tmp.push({doc,b,i,s,p:valid?label:i-n+1,printed:valid,t:pageTitle(items.filter(x=>!valid||!footerItems.includes(x)))||s.slice(0,26)||'無文字，請依頁碼查找'});pg.cleanup()}
 if(!tmp.length)throw Error();if(!tmp.every(r=>r.printed)||new Set(tmp.map(r=>r.p)).size!==tmp.length){if(interactive&&!confirm('部分頁尾無法辨識或重複。改用連續頁碼推算？有插頁時可能不準。'))return [];tmp.forEach((r,j)=>r.p=j+1)}
-return tmp}</script><script src="cloud.js?v=8"></script></div></html>
+return tmp}</script><script src="cloud.js?v=9"></script></div></html>
